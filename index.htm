@@ -1,1 +1,121 @@
 GitHub
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRASH AI PRO</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#08111f;color:white;font-family:Arial}
+header{text-align:center;padding:20px}
+h1{color:#22d3ee}
+.card{background:#142238;padding:17px;border-radius:14px;margin:13px 0}
+h3{color:#22d3ee}
+input{width:100%;padding:14px;border-radius:9px;margin:8px 0;font-size:18px}
+button{width:100%;padding:13px;margin-top:8px;border:0;border-radius:9px;background:#0891b2;color:white;font-size:16px;font-weight:bold}
+.secondary{background:#334155}
+.danger{background:#991b1b}
+.stat{display:inline-block;background:#203650;padding:10px;margin:4px;border-radius:8px}
+.result{text-align:center;color:#4ade80;font-size:22px;padding:12px}
+.small{color:#aabbd0;font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+<h1>CRASH AI PRO</h1>
+<p>محلل النتائج والإحصائيات الذكي</p>
+</header>
+
+<div class="card">
+<h3>إضافة نتيجة جديدة</h3>
+<input id="number" type="number" min="1" step="0.01" placeholder="مثال 2.45">
+<button onclick="addResult()">حفظ النتيجة</button>
+</div>
+
+<div class="card">
+<h3>النتائج السابقة</h3>
+<div id="history">لا توجد نتائج بعد</div>
+<button class="secondary" onclick="analyze()">تحليل النتائج</button>
+<button class="danger" onclick="clearData()">مسح السجل</button>
+</div>
+
+<div class="card">
+<h3>التحليل الإحصائي</h3>
+<div id="stats">أدخل النتائج أولاً</div>
+</div>
+
+<div class="card">
+<h3>ملخص الجولات</h3>
+<div id="prediction" class="result">بانتظار البيانات</div>
+<p class="small">التحليل إحصائي فقط ولا يضمن نتيجة الجولة القادمة. نتائج Crash عشوائية.</p>
+</div>
+
+<script>
+let data=[];
+try{
+data=JSON.parse(localStorage.getItem("crashResults"))||[];
+}catch(e){data=[];}
+
+function save(){
+localStorage.setItem("crashResults",JSON.stringify(data));
+show();
+}
+
+function addResult(){
+let n=Number(document.getElementById("number").value);
+if(!Number.isFinite(n)||n<1){
+alert("أدخل نتيجة صحيحة");
+return;
+}
+data.unshift(Number(n.toFixed(2)));
+if(data.length>500)data.pop();
+document.getElementById("number").value="";
+save();
+}
+
+function show(){
+document.getElementById("history").innerHTML=
+data.length?data.map(n=>'<span class="stat">'+n.toFixed(2)+'x</span>').join(""):"لا توجد نتائج بعد";
+}
+
+function analyze(){
+if(data.length<5){
+document.getElementById("stats").textContent="أدخل 5 نتائج على الأقل";
+return;
+}
+let count=data.length;
+let avg=data.reduce((a,b)=>a+b,0)/count;
+let low=data.filter(x=>x<2).length;
+let mid=data.filter(x=>x>=2&&x<10).length;
+let high=data.filter(x=>x>=10).length;
+let recent=data.slice(0,10);
+let recentAvg=recent.reduce((a,b)=>a+b,0)/recent.length;
+
+document.getElementById("stats").innerHTML=
+'<div class="stat">عدد النتائج: '+count+'</div>'+
+'<div class="stat">المتوسط: '+avg.toFixed(2)+'x</div>'+
+'<div class="stat">أقل من 2x: '+low+' ('+(low/count*100).toFixed(1)+'%)</div>'+
+'<div class="stat">من 2 إلى 10x: '+mid+'</div>'+
+'<div class="stat">10x فأكثر: '+high+'</div>'+
+'<div class="stat">أعلى نتيجة: '+Math.max(...data).toFixed(2)+'x</div>'+
+'<div class="stat">أقل نتيجة: '+Math.min(...data).toFixed(2)+'x</div>';
+
+document.getElementById("prediction").textContent=
+"متوسط آخر الجولات: "+recentAvg.toFixed(2)+"x";
+}
+
+function clearData(){
+if(confirm("حذف جميع النتائج؟")){
+data=[];
+save();
+document.getElementById("stats").textContent="تم مسح السجل";
+document.getElementById("prediction").textContent="بانتظار البيانات";
+}
+}
+
+show();
+</script>
+</body>
+</html>
+
